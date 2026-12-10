@@ -11,21 +11,11 @@
   <tr>
     <td width="50%" valign="top">
       <strong>Featured</strong><br>
-      <a href="https://github.com/M41G/Vastior">Vastior</a> - open-source Grim Dawn camera/zoom utility with no network access, telemetry, or save access.
+      <a href="https://github.com/M41G/PinSnip">PinSnip</a> - snip any part of your screen and pin it on top as a floating window. One 240 KB exe, about 2 MB of RAM, nothing written to disk.
     </td>
     <td width="50%" valign="top">
       <strong>Current</strong><br>
-      Improving Vastior releases, refining mod packaging, organizing tooling notes, and tightening verification workflows.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <strong>Modding</strong><br>
-      Grim Dawn tooling, Minecraft Beta 1.7.3, StationAPI, CraftBukkit forks, and RetroMCP-style compatibility work.
-    </td>
-    <td width="50%" valign="top">
-      <strong>Systems</strong><br>
-      AzerothCore, Playerbots, gameplay systems, private-server automation, scripting, packaging, and cleanup utilities.
+      Using <a href="https://github.com/M41G/PinSnip">PinSnip</a> for Old School RuneScape and World of Warcraft theorycrafting, and polishing it from daily use. Latest release: <a href="https://github.com/M41G/PinSnip/releases/latest">0.1.1</a>.
     </td>
   </tr>
 </table>
