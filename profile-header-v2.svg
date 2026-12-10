@@ -52,39 +52,46 @@
 
   <text x="600" y="158" text-anchor="middle" fill="#8a8aa0" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14" letter-spacing="7">SYSTEMS  SECURITY  SCRIPTING</text>
 
-  <g transform="translate(353 175)">
+  <g transform="translate(308 175)">
     <rect width="78" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
     <circle cx="19" cy="11" r="4" fill="#239120">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">C#</text>
   </g>
-  <g transform="translate(441 175)">
+  <g transform="translate(396 175)">
     <rect width="90" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
     <circle cx="19" cy="11" r="4" fill="#4b8d46">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0.2s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">Shell</text>
   </g>
-  <g transform="translate(541 175)">
+  <g transform="translate(496 175)">
     <rect width="82" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
     <circle cx="19" cy="11" r="4" fill="#c98220">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0.4s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">Java</text>
   </g>
-  <g transform="translate(633 175)">
+  <g transform="translate(588 175)">
     <rect width="124" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
     <circle cx="19" cy="11" r="4" fill="#c7a922">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0.6s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">JavaScript</text>
   </g>
-  <g transform="translate(767 175)">
+  <g transform="translate(722 175)">
     <rect width="80" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
     <circle cx="19" cy="11" r="4" fill="#2c62b8">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
     </circle>
     <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">C++</text>
+  </g>
+  <g transform="translate(812 175)">
+    <rect width="80" height="22" rx="5" fill="#10131c" stroke="#242a38"/>
+    <circle cx="19" cy="11" r="4" fill="#dea584">
+      <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" begin="1s" repeatCount="indefinite"/>
+    </circle>
+    <text x="32" y="11.5" dominant-baseline="middle" fill="#b9bdca" font-family="Consolas, 'SFMono-Regular', 'Liberation Mono', monospace" font-size="14">Rust</text>
   </g>
 </svg>
