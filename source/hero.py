@@ -1,13 +1,15 @@
-"""The animated street at the top of the README: python source/hero.py [still file.png frame]
+"""The animated street at the top of the README: python source/hero.py wide|phone [quick]
 
-Built from the website's own layers: the empty street, the people, the car, the taxi and the portrait. Every moving
-thing repeats exactly once per loop, so the picture has no jump."""
+An SVG of three layers: the moving street, the name spelled by falling tildes, and the portrait with the words. The
+street is an animated picture that repeats without a jump, the tildes are CSS. "quick" keeps the street still."""
+import base64
+import io
 import math
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter, ImageFont, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter
 
 from build import render
@@ -25,6 +27,8 @@ CELL, FEET, STEPS, KINDS = (1.4, 3.1), .742, 8, 6  # walker.webp: metres per cel
 # metres left of the camera, row of walker.webp, 1 walks away and -1 towards us, size, metres of head start
 FILES = [(-4.4, 0, 1, 1.05, .5), (-5.1, 2, 1, .98, 3.4), (-5.8, 1, -1, 1, 1.6), (-6.5, 3, -1, 1.06, 4.6)]
 SPLASH = 5  # frames
+CYCLE = 20  # seconds: the name, then M41G
+SWEEP = 1.5  # seconds from the first letter's tildes to the last's
 
 
 def picture(name):
@@ -77,13 +81,13 @@ def traffic(canvas, car, taxi, i):
 
 
 def rainfall(drops):
-    """Two sheets of rain per frame, behind and in front of the portrait. Drops splash on the street."""
+    """One sheet of rain per frame. Drops splash on the street."""
     rng = np.random.default_rng(11)
     rows, columns = np.mgrid[:PHOTO[1], :PHOTO[0]].astype(np.float32)
-    sheets = np.zeros((2, FRAMES, PHOTO[1], PHOTO[0]), np.float32)
+    sheets = np.zeros((FRAMES, PHOTO[1], PHOTO[0]), np.float32)
     for column in (np.arange(drops) + rng.uniform(0, 1, drops)) * PHOTO[0] / drops:
         near = rng.uniform(0, 1) ** 1.4
-        ground, front = 545 + 400 * near + rng.uniform(-12, 12), near > .55 and not 930 < column < 1290  # none over the face
+        ground = 545 + 400 * near + rng.uniform(-12, 12)
         length, speed, width = 26 + 62 * near, 34 + 30 * near, .7 + .6 * near
         repeats = 2  # each drop falls twice a loop
         first, landing = rng.integers(FRAMES), int(np.ceil((ground + length) / speed))
@@ -104,25 +108,25 @@ def rainfall(drops):
             else:
                 continue
             for again in range(repeats):
-                sheets[int(front and age < landing), (first + age + again * FRAMES // repeats) % FRAMES][around] += light
+                sheets[(first + age + again * FRAMES // repeats) % FRAMES][around] += light
     return np.clip(sheets, 0, .8)
 
 
-def glass_name(street, centre, baseline, height, width):
-    """MICHAEL GORDON as fogged glass standing in the street, like the GORDON GREY artwork."""
+def glass(street, text, tint, centre, baseline, height, width):
+    """Text as fogged glass standing in the street, like the GORDON GREY artwork. A transparent layer of the photo."""
     font = ImageFont.truetype(str(HERE / "BodoniModa.ttf"), 800)
     font.set_variation_by_axes([11 if b"ptical" in axis["name"] else 640 for axis in font.get_variation_axes()])
-    left, top, right, bottom = font.getbbox("MICHAEL GORDON", anchor="ls")
+    left, top, right, bottom = font.getbbox(text, anchor="ls")
     big = Image.new("L", (right - left, bottom - top))
-    ImageDraw.Draw(big).text((-left, -top), "MICHAEL GORDON", font=font, fill=255, anchor="ls")
+    ImageDraw.Draw(big).text((-left, -top), text, font=font, fill=255, anchor="ls")
     mask = Image.new("L", PHOTO)
     mask.paste(big.resize((width, height), Image.LANCZOS), (round(centre - width / 2), baseline - height))
-    letters = np.asarray(mask, float)[..., None] / 255
     fog = gaussian_filter(np.random.default_rng(7).standard_normal(PHOTO[::-1]), 26)
-    white = np.clip(.6 + .07 * fog / fog.std(), .42, .8)[..., None]
+    white = np.clip(.62 + .07 * fog / fog.std(), .44, .82)[..., None]
     glow = np.clip(gaussian_filter(street, (13, 13, 0)) * 1.4, 0, 150)
-    shadow = .4 * gaussian_filter(letters, (9, 9, 0))
-    return letters, glow * (1 - white) + 255 * white, shadow
+    layer = Image.fromarray(np.clip(glow * (1 - white) + np.array(tint, float) * white, 0, 255).astype(np.uint8)).convert("RGBA")
+    layer.putalpha(mask)
+    return layer
 
 
 def star(i):
@@ -142,61 +146,117 @@ def fade(size, sides):
     return Image.fromarray((solid * 255).astype(np.uint8))
 
 
-def hero(name, crop, size, layout, narrow, words_at, sides, wanted):
+def embed(frames, box=(0, 0), **options):
+    """A picture as an SVG image element at its spot."""
+    data = io.BytesIO()
+    more = {"save_all": True, "append_images": frames[1:], "duration": FRAME_MS, "loop": 0, "kmin": 0, "kmax": 0} if len(frames) > 1 else {}
+    frames[0].save(data, "WEBP", method=4, **more, **options)
+    code = base64.b64encode(data.getvalue()).decode()
+    return f'<image x="{box[0]}" y="{box[1]}" width="{frames[0].width}" height="{frames[0].height}" href="data:image/webp;base64,{code}"/>'
+
+
+def spelled(layer, kind, step):
+    """The glass word plus the tildes that rain down into its shape, letter by letter."""
+    left, top, right, bottom = layer.getbbox()
+    alpha = np.asarray(layer.getchannel("A"), float) / 255
+    rng = np.random.default_rng(4)
+    tildes = []
+    for x in np.arange(left + step[0] / 2, right, step[0]):
+        for y in np.arange(top + step[1] / 2, bottom, step[1]):
+            cell = alpha[int(y - step[1] / 2):int(y + step[1] / 2) + 1, int(x - step[0] / 2):int(x + step[0] / 2) + 1]
+            if cell.mean() > .3:
+                delay = (x - left) / (right - left) * SWEEP + rng.uniform(0, .55)
+                tildes.append(f'<use href="#t" x="{x:.0f}" y="{y:.0f}" style="--d:{delay:.2f}s"/>')
+    word = embed([layer.crop((left, top, right, bottom))], (left, top), quality=88)
+    return f'<g class="{kind}"><g class="drops">{"".join(tildes)}</g><g class="word">{word}</g></g>'
+
+
+def tilde_rain(size, count):
+    """Streaks of tildes, each fading out towards its tail."""
+    rng = np.random.default_rng(21)
+    streaks = []
+    for x in (np.arange(count) + rng.uniform(.1, .9, count)) * size[0] / count:
+        near = rng.uniform(0, 1)
+        length = 5 + int(near * 5)
+        tail = "".join(f'<use href="#t" y="{-k * 11}" opacity="{(1 - k / length) ** 1.5:.2f}"/>' for k in range(length))
+        seconds = 4.6 - 2.4 * near
+        streaks.append(f'<g transform="translate({x:.0f} 0) scale({.6 + .6 * near:.2f})" opacity="{.3 + .45 * near:.2f}">'
+                       f'<g class="streak" style="animation-duration:{seconds:.2f}s;animation-delay:-{rng.uniform(0, seconds):.2f}s">{tail}</g></g>')
+    return "".join(streaks)
+
+
+def style(size):
+    fall = f"{CYCLE}s linear infinite backwards"
+    return f"""<style>
+.streak{{animation:streak 4s linear infinite}}
+@keyframes streak{{0%{{transform:translateY(-40px);opacity:0}}12%{{opacity:1}}70%{{opacity:1}}100%{{transform:translateY({size[1] * 1.15:.0f}px);opacity:0}}}}
+.drops use{{animation:{fall};animation-delay:calc(var(--at) + var(--d))}}
+.word{{animation:{fall};animation-delay:var(--at)}}
+.name{{--at:0s;fill:#e9edf5}} .tag{{--at:{CYCLE * .63:.1f}s;fill:#8fc4ff}}
+.name use{{animation-name:nd}} .name .word{{animation-name:nw}} .tag use{{animation-name:td}} .tag .word{{animation-name:tw}}
+@keyframes nd{{{drops(50)}}}
+@keyframes td{{{drops(24)}}}
+@keyframes nw{{{word(50)}}}
+@keyframes tw{{{word(24)}}}
+</style>"""
+
+
+def drops(leave):
+    """A tilde falls into place, dims while the glass shows, then falls on. Percent of the cycle."""
+    return (f"0%{{transform:translateY(-190px);opacity:0;animation-timing-function:cubic-bezier(.3,.1,.5,1)}}2%{{opacity:.8}}5.5%{{transform:none;opacity:1}}"
+            f"15%{{transform:none;opacity:1}}20%{{transform:none;opacity:0}}{leave - 4}%{{transform:none;opacity:0}}"
+            f"{leave}%{{transform:none;opacity:1;animation-timing-function:cubic-bezier(.6,0,.9,.5)}}{leave + 6}%,100%{{transform:translateY(230px);opacity:0}}")
+
+
+def word(leave):
+    return f"0%,14%{{opacity:0}}20%,{leave - 3}%{{opacity:1}}{leave + 3}%,100%{{opacity:0}}"
+
+
+def hero(name, crop, size, layout, narrow, words_at, tag_at, sides, step):
     street = np.asarray(picture("poster").convert("RGB"), float)
-    letters, glass, shadow = glass_name(street, *words_at)
-    atlas, car, taxi = np.asarray(picture("walker"), float) / 255, picture("car"), picture("taxi")
-    portrait = Image.new("RGBA", PHOTO)
-    portrait.paste(picture("portrait"), PORTRAIT_AT)
-    words = render("hero", layout, size[0] / layout[0], narrow).resize(size, Image.LANCZOS)
+    solid = fade(size, sides)
+
+    def fit(layer):
+        layer = layer.crop(crop).resize(size, Image.LANCZOS)
+        layer.putalpha(ImageChops.multiply(layer.getchannel("A"), solid))
+        return layer
+
     y, x = np.mgrid[:size[1], :size[0]]
     x, y = x / size[0], y / size[1]
     dark = np.clip((y - .56) / .24, 0, 1) * .9 if narrow else np.clip((.6 - x) / .4, 0, 1) * np.clip((y - .5) / .3, 0, 1) * .72
     shade = np.zeros((size[1], size[0], 4), np.uint8)
     shade[..., :3], shade[..., 3] = 8, dark * 255
-    shade, solid = Image.fromarray(shade, "RGBA"), fade(size, sides)
-    behind, front = rainfall(150)
-    rain_colour = np.array((225, 230, 238), float)
+    portrait = Image.new("RGBA", PHOTO)
+    portrait.paste(picture("portrait"), PORTRAIT_AT)
+    top = portrait.crop(crop).resize(size, Image.LANCZOS)
+    top.alpha_composite(Image.fromarray(shade, "RGBA"))
+    top.alpha_composite(render("hero", layout, size[0] / layout[0], narrow).resize(size, Image.LANCZOS))
+    top.putalpha(ImageChops.multiply(top.getchannel("A"), solid))
+
+    atlas, car, taxi = np.asarray(picture("walker"), float) / 255, picture("car"), picture("taxi")
+    rain, rain_colour = rainfall(70), np.array((225, 230, 238), float)
     frames = []
-    for i in wanted:
+    for i in [20] if "quick" in sys.argv else range(FRAMES):
         moving = Image.new("RGBA", PHOTO)
         traffic(moving, car, taxi, i)
         people(moving, atlas, i)
         layer = np.asarray(moving, float)
-        out = street * (1 - shadow)
-        out = out * (1 - letters) + glass * letters
-        out = out * (1 - layer[..., 3:] / 255) + layer[..., :3] * layer[..., 3:] / 255
-        wet = behind[i][..., None]
-        out = out * (1 - wet) + rain_colour * wet
-        glint = star(i)
-        out = out * (1 - glint) + np.array((199, 220, 255), float) * glint
-        scene = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert("RGBA")
-        scene.alpha_composite(portrait)
-        wet = front[i][..., None]
-        out = np.asarray(scene.convert("RGB"), float) * (1 - wet) + rain_colour * wet
-        frame = Image.fromarray(out.astype(np.uint8)).crop(crop).resize(size, Image.LANCZOS).convert("RGBA")
-        frame.alpha_composite(shade)
-        frame.alpha_composite(words)
-        frame.putalpha(solid)
-        frames.append(frame)
-    return frames
+        out = street * (1 - layer[..., 3:] / 255) + layer[..., :3] * layer[..., 3:] / 255
+        for light, colour in ((rain[i][..., None], rain_colour), (star(i), np.array((199, 220, 255), float))):
+            out = out * (1 - light) + colour * light
+        frames.append(fit(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).convert("RGBA")))
+
+    names = [spelled(fit(glass(street, text, tint, *at)), kind, step) for text, tint, at, kind in
+             (("MICHAEL GORDON", (255, 255, 255), words_at, "name"), ("M41G", (190, 220, 255), tag_at, "tag"))]
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size[0]} {size[1]}" width="{size[0]}" height="{size[1]}">{style(size)}'
+           '<defs><path id="t" d="M-5 1.2C-4-2.2-1.8-2.4 0-.4 1.8 1.6 4 1.4 5-2L5-.2C4 3 1.8 3.4 0 1.4-1.8-.6-4-.4-5 3Z"/></defs>'
+           f'{embed(frames, quality=46, alpha_quality=70)}<g fill="#dfe8f6">{tilde_rain(size, size[0] // 18)}</g>{"".join(names)}'
+           f'{embed([top], quality=86)}</svg>')
+    (HERE.parent / f"{name}.svg").write_text(svg, encoding="utf-8")
 
 
-WIDE = ("street", (0, 45, 1672, 921), (1200, 629), (850, 445), False, (836, 352, 172, 1500), (70, 40, 70, 90))
-PHONE = ("street-phone", (800, 30, 1672, 941), (800, 836), (520, 543), True, (1236, 262, 92, 800), (40, 30, 40, 70))
-
-
-def main():
-    if sys.argv[1:2] == ["still"]:
-        for spec, tag in ((WIDE, "wide"), (PHONE, "phone")):
-            hero(*spec, [int(sys.argv[3])])[0].save(f"{sys.argv[2]}-{tag}.png")
-        return
-    spec = {"wide": WIDE, "phone": PHONE}[sys.argv[1]]  # one at a time, so both can run side by side
-    frames = hero(*spec, range(FRAMES))
-    out = HERE.parent / spec[0]
-    frames[0].save(f"{out}.webp", save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, quality=58, alpha_quality=80, method=4, kmin=0, kmax=0)
-    frames[20].save(f"{out}-still.webp", quality=85)
-
+WIDE = ("street", (0, 45, 1672, 921), (1200, 629), (850, 445), False, (836, 352, 172, 1500), (560, 352, 172, 600), (70, 40, 70, 90), (10.5, 8))
+PHONE = ("street-phone", (800, 30, 1672, 941), (800, 836), (520, 543), True, (1236, 262, 92, 800), (1236, 262, 92, 300), (40, 30, 40, 70), (10, 7.5))
 
 if __name__ == "__main__":
-    main()
+    hero(*{"wide": WIDE, "phone": PHONE}[sys.argv[1]])

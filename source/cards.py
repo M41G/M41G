@@ -206,7 +206,6 @@ def card(name, demo, wanted):
             continue
         out = HERE.parent / f"{name}{tag}"
         frames[0].save(f"{out}.webp", save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, quality=78, method=4, kmin=0, kmax=0)
-        frames[47].save(f"{out}-still.webp", quality=90)
 
 
 def main():
