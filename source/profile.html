@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Rendered by build.py. #hero, #projects, #pinsnip or #vastior picks the panel, ?narrow the phone layout. -->
+<!-- Rendered by hero.py and cards.py. #hero, #pinsnip or #vastior picks the panel, ?narrow the phone layout. -->
 <meta charset="utf-8">
 <style>
 @font-face { font-family: "DM Sans"; src: url(DMSans_400Regular.ttf); }
@@ -7,47 +7,44 @@
 html, body { height: 100%; background: transparent; }
 body { --ink: #edebe6; --body: #c5c3be; --quiet: #95938e; --line: #ffffff1f; --edge: 38px; color: var(--body); overflow: hidden;
   font: 13.5px/1.6 "DM Sans"; -webkit-font-smoothing: antialiased; }
-h1, h2, h3, .lede, .story { font-family: "Iowan Old Style", "Sitka Display", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; }
-h1, h2, h3 { color: var(--ink); letter-spacing: -.025em; line-height: 1.05; }
+h3, .lede, .story { font-family: "Iowan Old Style", "Sitka Display", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 400; }
+h3 { color: var(--ink); letter-spacing: -.025em; line-height: 1.05; }
 section { display: none; height: 100%; padding: 0 var(--edge); }
 section:target { display: block; }
 
-#hero { position: relative; }
-#hero img { position: absolute; left: var(--edge); top: 26px; width: 46px; }
-#hero div { position: absolute; left: var(--edge); bottom: 34px; }
-h1 { font-size: 58px; text-shadow: 0 2px 18px #000; }
+#hero { position: relative; --edge: 58px; }
+#hero img { position: absolute; left: var(--edge); bottom: 176px; width: 40px; }
+.narrow #hero img { bottom: auto; top: 34px; }
+#hero div { position: absolute; left: var(--edge); bottom: 62px; }
 #hero .lede { text-shadow: 0 1px 10px #000; }
 .kicker { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); margin-bottom: 12px; text-shadow: 0 1px 8px #000; }
 .lede { font-size: 20px; line-height: 1.45; margin-top: 12px; }
 
-section:not(#hero) { background: #0a0a0a; }
-#projects { padding-top: 42px; }
-h2 { font-size: 48px; }
-.work > div { height: 100%; padding-top: 30px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 290px 1fr; gap: 0 34px; align-content: start; }
+.work { padding: 7px 2px; }
+.work > div { height: 100%; padding: 30px 34px; border: 1px solid #ffffff24; border-radius: 16px; position: relative;
+  background: radial-gradient(90% 130% at 100% 0, var(--glow), transparent 60%), linear-gradient(160deg, #1a1d24, #0b0c10 70%); }
+#pinsnip { --glow: #5a9cf030; }
+#vastior { --glow: #ff8a2b2b; }
 h3 { font-size: 40px; }
 .meta { color: var(--quiet); margin-top: 8px; }
-.story { font-size: 20px; line-height: 1.5; text-wrap: balance; }
+.story { font-size: 16.5px; line-height: 1.5; margin-top: 12px; width: 290px; text-wrap: pretty; }
 .go { color: var(--ink); font-size: 15px; margin-top: 12px; }
 .go::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 9px; background: #c7dcff; clip-path: polygon(50% 0, 55% 43%, 100% 50%, 55% 57%, 50% 100%, 45% 57%, 0 50%, 45% 43%); }
 
 .narrow { --edge: 24px; }
-.narrow h1 { font-size: 50px; }
-.narrow .work > div { display: block; padding-top: 26px; }
-.narrow .story { margin-top: 14px; }
+.narrow .story { font-size: 20px; width: auto; }
 </style>
 <body>
 <section id="hero"><img src="mg.svg"><div>
   <p class="kicker">Systems · Security · Scripting</p>
-  <h1>Michael Gordon</h1>
   <p class="lede">Local-first tools for games,<br>servers, automation and modding.</p>
 </div></section>
-<section id="projects"><h2>Projects</h2><p class="lede">Small tools. Clear permissions. No mystery behavior.</p></section>
 <section class="work" id="pinsnip"><div>
-  <header><h3>PinSnip</h3><p class="meta">Windows 11 · Rust · 27 KB exe<br>~0.1 MB RAM while idle</p></header>
-  <div class="text"><p class="story">Drag a box, and that part of the screen stays in front of you as its own window. Snips never touch your disk.</p><p class="go">View on GitHub</p></div>
+  <h3>PinSnip</h3><p class="meta">Windows 11 · Rust · 27 KB exe<br>~0.1 MB RAM while idle</p>
+  <p class="story">Drag a box, and that part of the screen stays in front of you as its own window. Snips never touch your disk.</p><p class="go">View on GitHub</p>
 </div></section>
 <section class="work" id="vastior"><div>
-  <header><h3>Vastior</h3><p class="meta">Grim Dawn · C# and C++</p></header>
-  <div class="text"><p class="story">Zoom the camera out farther than the game allows. Installs and uninstalls cleanly, and never edits your saves.</p><p class="go">View on GitHub</p></div>
+  <h3>Vastior</h3><p class="meta">Grim Dawn · C# and C++</p>
+  <p class="story">Zoom the camera out farther than the game allows. Installs and uninstalls cleanly, and never edits your saves.</p><p class="go">View on GitHub</p>
 </div></section>
 <script>if (location.search === "?narrow") document.body.className = "narrow"</script>
